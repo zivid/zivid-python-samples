@@ -2,8 +2,8 @@
 Use camera intrinsics to undistort a 2D image.
 
 The example will prompt the user for whether to capture an image (2D) or a point cloud (3D).
-In both instances it will operate on an BGRA image. However, in the 3D case it will extract
-the BGRA image from the point cloud. The 2D variant is faster.
+In the 2D case it gets a BGR image directly. In the 3D case it extracts a BGRA image from the
+point cloud and converts it to BGR. The 2D variant is faster.
 
 Note: This example uses experimental SDK features, which may be modified, moved, or deleted in the future without notice.
 
@@ -80,16 +80,15 @@ def _get_image_2d(camera: zivid.Camera, settings_2d: zivid.Settings2D) -> np.nda
     print("Capturing 2D frame")
     frame_2d = camera.capture_2d(settings_2d)
 
-    print("Getting BGRA image")
-    image = frame_2d.image_bgra_srgb()
-
-    print("Converting to OpenCV BGR image")
+    print("Getting BGR image")
+    image = frame_2d.image_bgr_srgb()
+    bgr = image.copy_data()
 
     image_file = "Image.png"
     print(f"Saving 2D color image to file: {image_file}")
     image.save(image_file)
 
-    return _image_to_bgr(image)
+    return bgr
 
 
 def _reformat_camera_intrinsics(camera_intrinsics: zivid.CameraIntrinsics) -> Tuple[np.ndarray, np.ndarray]:

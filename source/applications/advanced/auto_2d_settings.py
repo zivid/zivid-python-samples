@@ -115,7 +115,7 @@ def _capture_rgb(camera: zivid.Camera, settings_2d: zivid.Settings2D) -> np.ndar
         rgb: RGB image (H, W, 3)
 
     """
-    rgb = camera.capture_2d(settings_2d).image_rgba_srgb().copy_data()[:, :, :3]
+    rgb = camera.capture_2d(settings_2d).image_rgb_srgb().copy_data()
     return rgb
 
 
