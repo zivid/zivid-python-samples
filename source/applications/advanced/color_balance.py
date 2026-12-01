@@ -62,11 +62,11 @@ def _main() -> None:
 
     settings_2d = zivid.Settings2D.load(user_options.path)
 
-    rgba = camera.capture_2d(settings_2d).image_rgba_srgb().copy_data()
-    display_rgb(rgba[:, :, 0:3], title="RGB image before color balance", block=False)
+    rgb = camera.capture_2d(settings_2d).image_rgb_srgb().copy_data()
+    display_rgb(rgb, title="RGB image before color balance", block=False)
 
     print("Finding the white squares of the checkerboard as white reference ...")
-    white_mask = find_white_mask_from_checkerboard(rgba[:, :, 0:3])
+    white_mask = find_white_mask_from_checkerboard(rgb)
 
     red_balance, green_balance, blue_balance = white_balance_calibration(camera, settings_2d, white_mask)
 
@@ -78,9 +78,9 @@ def _main() -> None:
     settings_2d.processing.color.balance.red = red_balance
     settings_2d.processing.color.balance.green = green_balance
     settings_2d.processing.color.balance.blue = blue_balance
-    rgba_balanced = camera.capture_2d(settings_2d).image_rgba_srgb().copy_data()
+    rgb_balanced = camera.capture_2d(settings_2d).image_rgb_srgb().copy_data()
 
-    display_rgb(rgba_balanced[:, :, 0:3], title="RGB image after color balance", block=True)
+    display_rgb(rgb_balanced, title="RGB image after color balance", block=True)
 
     print("Saving settings after color balance")
     zivid.Settings2D.save(settings_2d, "Settings2DAfterColorBalance.yml")

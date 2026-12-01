@@ -247,9 +247,9 @@ def _find_marker(
     cropped_rows = 400
 
     normalized_image = _normalize(
-        _cropped_gray_float_image(projected_marker_frame_2d.image_bgra_srgb().copy_data()[:, :, :3], cropped_rows),
-        _cropped_gray_float_image(illuminated_scene_frame_2d.image_bgra_srgb().copy_data()[:, :, :3], cropped_rows),
-        _cropped_gray_float_image(non_illuminated_scene_frame_2d.image_bgra_srgb().copy_data()[:, :, :3], cropped_rows),
+        _cropped_gray_float_image(projected_marker_frame_2d.image_bgr_srgb().copy_data(), cropped_rows),
+        _cropped_gray_float_image(illuminated_scene_frame_2d.image_bgr_srgb().copy_data(), cropped_rows),
+        _cropped_gray_float_image(non_illuminated_scene_frame_2d.image_bgr_srgb().copy_data(), cropped_rows),
     )
 
     blurred_marker = cv2.GaussianBlur(_create_marker(marker_resolution, (1,), (0,)), (5, 5), sigmaX=1.0, sigmaY=1.0)
@@ -309,11 +309,11 @@ def _annotate(frame_2d: zivid.Frame2D, location: Tuple[int, int]) -> np.ndarray:
         location: (x,y) coordinates to annotate
 
     Returns:
-        Annotated BGRA image
+        Annotated BGR image
 
     """
-    image = frame_2d.image_bgra_srgb().copy_data()
-    marker_color = (0, 0, 255, 255)
+    image = frame_2d.image_bgr_srgb().copy_data()
+    marker_color = (0, 0, 255)
     marker_size = 10
 
     top_left_location = (location[0] - marker_size, location[1] - marker_size)
