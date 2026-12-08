@@ -2,7 +2,8 @@
 Read frame info from the Zivid camera.
 
 The frame info consists of the version information for installed software at the time of capture,
-information about the system that captured the frame, and the time stamp of the capture.
+information about the system that captured the frame, the time stamp of the capture, the capture
+metrics, and whether any data was lost in transfer.
 
 """
 
@@ -36,9 +37,6 @@ def _main() -> None:
     print("Acquisition time:")
     print(f"{frame_info.metrics.acquisition_time.total_seconds() * 1000:.0f} ms")
 
-    print("Capture time:")
-    print(f"{frame_info.metrics.capture_time.total_seconds() * 1000:.0f} ms")
-
     print("Thermal throttling time:")
     print(f"{frame_info.metrics.throttling_time.total_seconds() * 1000:.0f} ms")
 
@@ -48,6 +46,15 @@ def _main() -> None:
         print(f"{transfer_time.total_seconds() * 1000:.0f} ms")
     else:
         print("Not available for this frame")
+
+    print("Packet loss:")
+    print("yes" if frame_info.diagnostics.packet_loss else "no")
+
+    print("Kernel compute time:")
+    print(f"{frame_info.metrics.kernel_compute_time.total_seconds() * 1000:.0f} ms")
+
+    print("Capture time:")
+    print(f"{frame_info.metrics.capture_time.total_seconds() * 1000:.0f} ms")
 
 
 if __name__ == "__main__":
