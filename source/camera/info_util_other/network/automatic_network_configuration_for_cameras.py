@@ -85,89 +85,85 @@ def get_users_local_interface_network_configuration(camera: zivid.Camera) -> Tup
 
 
 def _main() -> None:
-    try:
-        parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-        parser.add_argument(
-            "--display-only",
-            action="store_true",
-            help="Only display the new network configurations of the camera(s) without applying changes",
-        )
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument(
+        "--display-only",
+        action="store_true",
+        help="Only display the new network configurations of the camera(s) without applying changes",
+    )
 
-        args = parser.parse_args()
+    args = parser.parse_args()
 
-        app = zivid.Application()
-        cameras = app.cameras()
+    app = zivid.Application()
+    cameras = app.cameras()
 
-        if len(cameras) == 0:
-            raise RuntimeError("No cameras connected")
+    if len(cameras) == 0:
+        raise RuntimeError("No cameras connected")
 
-        local_interface_ip_to_cameras: Dict[str, List[zivid.Camera]] = {}
+    local_interface_ip_to_cameras: Dict[str, List[zivid.Camera]] = {}
 
-        for camera in cameras:
+    for camera in cameras:
 
-            try:
+        try:
 
-                local_interface_ip_address, local_interface_subnet_mask = (
-                    get_users_local_interface_network_configuration(camera)
-                )
-                local_interface_ip_object = ipaddress.ip_address(local_interface_ip_address)
+            local_interface_ip_address, local_interface_subnet_mask = get_users_local_interface_network_configuration(
+                camera
+            )
+            local_interface_ip_object = ipaddress.ip_address(local_interface_ip_address)
 
-                next_ip_address_last_octet = local_interface_ip_object.packed[-1]
+            next_ip_address_last_octet = local_interface_ip_object.packed[-1]
 
-                # Identifying the last octet of the new ip address for the current camera
-                if local_interface_ip_address not in local_interface_ip_to_cameras:
-                    local_interface_ip_to_cameras[local_interface_ip_address] = []
-                    next_ip_address_last_octet += 1
-                else:
-                    next_ip_address_last_octet += len(local_interface_ip_to_cameras[local_interface_ip_address]) + 1
+            # Identifying the last octet of the new ip address for the current camera
+            if local_interface_ip_address not in local_interface_ip_to_cameras:
+                local_interface_ip_to_cameras[local_interface_ip_address] = []
+                next_ip_address_last_octet += 1
+            else:
+                next_ip_address_last_octet += len(local_interface_ip_to_cameras[local_interface_ip_address]) + 1
 
-                local_interface_ip_to_cameras[local_interface_ip_address].append(camera)
+            local_interface_ip_to_cameras[local_interface_ip_address].append(camera)
 
-                new_camera_ip_address = ipaddress.IPv4Address(
-                    local_interface_ip_object.packed[:-1] + bytes([next_ip_address_last_octet])
-                )
+            new_camera_ip_address = ipaddress.IPv4Address(
+                local_interface_ip_object.packed[:-1] + bytes([next_ip_address_last_octet])
+            )
 
-                new_config = zivid.NetworkConfiguration(
-                    hostname=camera.network_configuration.hostname,
-                    ipv4=zivid.NetworkConfiguration.IPV4(
-                        mode=zivid.NetworkConfiguration.IPV4.Mode.manual,
-                        address=str(new_camera_ip_address),
-                        subnet_mask=local_interface_subnet_mask,
-                    ),
-                )
+            new_config = zivid.NetworkConfiguration(
+                hostname=camera.network_configuration.hostname,
+                ipv4=zivid.NetworkConfiguration.IPV4(
+                    mode=zivid.NetworkConfiguration.IPV4.Mode.manual,
+                    address=str(new_camera_ip_address),
+                    subnet_mask=local_interface_subnet_mask,
+                ),
+            )
 
-                if args.display_only:
-                    print(
-                        f"Current camera serial number: {camera.info.serial_number}\n"
-                        f"Current camera {camera.network_configuration}"
-                        f"Current local interface detected: {local_interface_ip_address}\n"
-                        f"Simulated new camera address ip: {new_camera_ip_address}\n\n"
-                    )
-                else:
-                    print(
-                        f"Applying new network configuration to camera with serial number: {camera.info.serial_number}\n"
-                        f"Current local interface detected: {local_interface_ip_address}"
-                    )
-                    camera.apply_network_configuration(new_config)
-                    print(f"New {camera.network_configuration}\n")
-
-            except RuntimeError as ex:
-                print(f"Error when configuring camera: {camera.info.serial_number}. Exception: {ex}")
-
-        for camera in cameras:
-
-            try:
-                print_host_side_ethernet_link_speed(camera)
-                if not args.display_only:
-                    print_camera_side_ethernet_link_speed(camera)
-
-            except RuntimeError as ex:
+            if args.display_only:
                 print(
-                    f"Error when reading Ethernet link speed for camera: {camera.info.serial_number}. Exception: {ex}"
+                    f"Current camera serial number: {camera.info.serial_number}\n"
+                    f"Current camera {camera.network_configuration}"
+                    f"Current local interface detected: {local_interface_ip_address}\n"
+                    f"Simulated new camera address ip: {new_camera_ip_address}\n\n"
                 )
+            else:
+                print(
+                    f"Applying new network configuration to camera with serial number: {camera.info.serial_number}\n"
+                    f"Current local interface detected: {local_interface_ip_address}"
+                )
+                camera.apply_network_configuration(new_config)
+                print(f"New {camera.network_configuration}\n")
 
-    except RuntimeError as ex:
-        print(ex)
+        except RuntimeError as ex:
+            raise RuntimeError(f"Error when configuring camera: {camera.info.serial_number}") from ex
+
+    for camera in cameras:
+
+        try:
+            print_host_side_ethernet_link_speed(camera)
+            if not args.display_only:
+                print_camera_side_ethernet_link_speed(camera)
+
+        except RuntimeError as ex:
+            raise RuntimeError(
+                f"Error when reading Ethernet link speed for camera: {camera.info.serial_number}"
+            ) from ex
 
 
 if __name__ == "__main__":
