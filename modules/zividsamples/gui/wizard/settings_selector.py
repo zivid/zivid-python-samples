@@ -261,31 +261,24 @@ def _settings_for_hand_eye(
                 )
             ],
         )
-    elif camera.info.model == zivid.CameraInfo.Model.zivid3XL250:
-        updated_settings.color = zivid.Settings2D(
-            [
-                zivid.Settings2D.Acquisition(
-                    brightness=updated_settings.acquisitions[0].brightness,
-                    exposure_time=timedelta(microseconds=10000),
-                    aperture=3.0,
-                    gain=2.0,
-                )
-            ],
-        )
+        updated_settings.color.sampling.pixel = zivid.Settings2D.Sampling.Pixel.all
+        updated_settings.color.sampling.color = zivid.Settings2D.Sampling.Color.rgb
     else:
-        updated_settings.color = zivid.Settings2D(
-            [
-                zivid.Settings2D.Acquisition(
-                    brightness=updated_settings.acquisitions[0].brightness,
-                    exposure_time=timedelta(microseconds=5000),
-                    aperture=2.83,
-                    gain=1.0,
-                )
-            ],
-        )
-    updated_settings.color.sampling.pixel = zivid.Settings2D.Sampling.Pixel.all
-    updated_settings.color.sampling.color = zivid.Settings2D.Sampling.Color.rgb
+        updated_settings.color = _high_resolution_color_preset(camera.info.model)
+        updated_settings.color.processing.color.experimental.highlight_suppression.enabled = True
     return updated_settings
+
+
+def _high_resolution_color_preset(model: str) -> zivid.Settings2D:
+    high_resolution_categories = [
+        category for category in zivid.presets.categories2d(model) if category.name == "HighRes"
+    ]
+    if len(high_resolution_categories) != 1:
+        raise RuntimeError(f"Expected one HighRes 2D preset category for {model}")
+    color_presets = [preset for preset in high_resolution_categories[0].presets if preset.name == "Color"]
+    if len(color_presets) != 1:
+        raise RuntimeError(f"Expected one HighRes Color 2D preset for {model}")
+    return color_presets[0].settings
 
 
 class EngineAndSamplingSelectionWidget(QWidget):
